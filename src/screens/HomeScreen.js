@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { View, ScrollView, TouchableOpacity, Image, Dimensions, FlatList, TextInput, RefreshControl } from 'react-native';
 import { Text, Avatar, ActivityIndicator, Badge, IconButton } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
@@ -7,7 +7,7 @@ import tw from 'twrnc';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { getProducts } from '../services/productService';
+import { getProducts, getRecentlyViewed } from '../services/productService';
 import CategoryList from '../components/CategoryList';
 import BestSellerList from '../components/BestSellerList';
 import DiscountProductList from '../components/DiscountProductList';
@@ -17,12 +17,18 @@ const { width } = Dimensions.get('window');
 const HomeScreen = ({ navigation }) => {
     const dispatch = useDispatch();
     const { user, loading: authLoading, isAuthenticated } = useSelector((state) => state.auth);
+    const cartCount = useSelector((state) => state.cart.items.reduce((sum, item) => sum + item.quantity, 0));
 
     // Data State
     const [products, setProducts] = useState([]);
-    // const [categories, setCategories] = useState([]); // Moved to CategoryList
-    const [loadingProducts, setLoadingProducts] = useState(false); // Changed default to false, controlled by search/filter logic
+    const [loadingProducts, setLoadingProducts] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
+    const [recentlyViewed, setRecentlyViewed] = useState([]);
+
+    // Pagination State
+    const [page, setPage] = useState(1);
+    const [hasMore, setHasMore] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
 
     // Filter State
     const [searchQuery, setSearchQuery] = useState('');
@@ -43,61 +49,151 @@ const HomeScreen = ({ navigation }) => {
         initAuth();
     }, [isAuthenticated, user, dispatch, navigation]);
 
-    const fetchData = useCallback(async () => {
+    const fetchData = useCallback(async (isRefresh = false) => {
         try {
             // Fetch Products only if searching or filtering
             if (searchQuery || selectedCategory) {
-                await fetchProductsList();
+                await fetchProductsList(1, false);
+            } else {
+                // Fetch recently viewed for dashboard
+                if (user) {
+                    const recentlyRes = await getRecentlyViewed(10);
+                    if (recentlyRes.success) {
+                        setRecentlyViewed(recentlyRes.data);
+                    }
+                }
             }
-
         } catch (error) {
             console.error('Error fetching data:', error);
         } finally {
             setLoadingProducts(false);
             setRefreshing(false);
         }
-    }, []);
+    }, [searchQuery, selectedCategory, user]);
 
-    const fetchProductsList = async () => {
+    const fetchProductsList = async (pageToLoad, isLoadMore = false) => {
+        if (!isLoadMore) setLoadingProducts(true);
+
         try {
             const params = {
                 q: searchQuery,
                 category: selectedCategory,
-                limit: 20
+                limit: 10, // Giảm limit để dễ test lazy loading
+                page: pageToLoad
             };
+
             const result = await getProducts(params);
+
             if (result.success) {
-                setProducts(result.data);
+                const newProducts = result.data;
+
+                if (isLoadMore) {
+                    setProducts(prev => [...prev, ...newProducts]);
+                } else {
+                    setProducts(newProducts);
+                }
+
+                // Check if we have more data
+                if (newProducts.length < 10) {
+                    setHasMore(false);
+                } else {
+                    setHasMore(true);
+                }
+
+                setPage(pageToLoad);
             }
         } catch (error) {
             console.error('Error fetching products:', error);
+        } finally {
+            setLoadingProducts(false);
+            setLoadingMore(false);
         }
     };
 
+    // Initial load and when filters change
     useEffect(() => {
-        fetchData();
-    }, [fetchData]);
+        // Reset state when filters change
+        setPage(1);
+        setHasMore(true);
+        setProducts([]);
 
-    // Refetch when search or category changes, with debounce for search
-    useEffect(() => {
         const delayDebounceFn = setTimeout(() => {
             if (searchQuery || selectedCategory) {
-                fetchProductsList();
-            } else {
-                setProducts([]); // Clear products if returning to home view
+                fetchProductsList(1, false);
             }
         }, 500);
 
         return () => clearTimeout(delayDebounceFn);
     }, [searchQuery, selectedCategory]);
 
+    // Fetch recently viewed when user is available
+    useEffect(() => {
+        if (user) {
+            getRecentlyViewed(10)
+                .then(res => {
+                    if (res && res.success) {
+                        setRecentlyViewed(res.data || []);
+                    }
+                })
+                .catch(() => { });
+        }
+    }, [user]);
+
     const onRefresh = () => {
         setRefreshing(true);
-        fetchData();
+        if (searchQuery || selectedCategory) {
+            fetchProductsList(1, false).then(() => setRefreshing(false));
+        } else {
+            fetchData(true);
+        }
+    };
+
+    const handleLoadMore = () => {
+        if (!loadingMore && hasMore && !loadingProducts && (searchQuery || selectedCategory)) {
+            setLoadingMore(true);
+            fetchProductsList(page + 1, true);
+        }
     };
 
     const formatCurrency = (amount) => {
         return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+    };
+
+    const renderProductItem = ({ item }) => (
+        <TouchableOpacity
+            style={tw`w-[48%] bg-white rounded-xl mb-4 shadow-sm border border-gray-100 overflow-hidden`}
+            onPress={() => navigation.navigate('ProductDetail', { productId: item.id })}
+        >
+            <View style={tw`h-36 relative`}>
+                <Image
+                    source={{ uri: item.imageUrl || 'https://via.placeholder.com/150' }}
+                    style={tw`w-full h-full`}
+                    resizeMode="cover"
+                />
+                <View style={tw`absolute top-2 right-2 bg-white/90 px-1.5 py-0.5 rounded-md flex-row items-center`}>
+                    <Ionicons name="star" size={10} color="#F59E0B" />
+                    <Text style={tw`text-[10px] font-bold ml-1`}>{item.rating || '5.0'}</Text>
+                </View>
+            </View>
+            <View style={tw`p-3`}>
+                <Text style={tw`font-semibold text-gray-800 text-sm mb-1 h-10`} numberOfLines={2}>{item.name}</Text>
+                <View style={tw`flex-row justify-between items-center mt-1`}>
+                    <Text style={tw`font-bold text-orange-600 text-xs`}>{formatCurrency(item.price)}</Text>
+                    <TouchableOpacity style={tw`bg-orange-100 p-1.5 rounded-full`}>
+                        <Ionicons name="add" size={16} color="#D97706" />
+                    </TouchableOpacity>
+                </View>
+            </View>
+        </TouchableOpacity>
+    );
+
+    const renderFooter = () => {
+        if (!loadingMore) return null;
+        return (
+            <View style={tw`py-4 justify-center items-center`}>
+                <ActivityIndicator color="#F59E0B" size="small" />
+            </View>
+        );
     };
 
     if (authLoading || !user) {
@@ -123,9 +219,16 @@ const HomeScreen = ({ navigation }) => {
                         <Ionicons name="notifications-outline" size={22} color="#374151" />
                         <View style={tw`absolute top-0 right-0 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white`} />
                     </TouchableOpacity>
-                    <TouchableOpacity style={tw`relative bg-gray-100 p-2 rounded-full`}>
+                    <TouchableOpacity
+                        style={tw`relative bg-gray-100 p-2 rounded-full`}
+                        onPress={() => navigation.navigate('Cart')}
+                    >
                         <Ionicons name="cart-outline" size={22} color="#374151" />
-                        <Badge size={16} style={tw`absolute -top-1 -right-1 bg-red-500 text-white font-bold`}>3</Badge>
+                        {cartCount > 0 && (
+                            <Badge size={16} style={tw`absolute -top-1 -right-1 bg-red-500 text-white font-bold`}>
+                                {cartCount}
+                            </Badge>
+                        )}
                     </TouchableOpacity>
                 </View>
             </View>
@@ -150,98 +253,119 @@ const HomeScreen = ({ navigation }) => {
                 </View>
             </View>
 
-            <ScrollView
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={tw`pb-24`}
-                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-            >
-                {/* Hero Banner - Only show if no search/filter active to reduce clutter? Or keep it? Keeping it for now. */}
-                <View style={tw`px-4 mt-4`}>
-                    <View style={tw`rounded-2xl overflow-hidden h-48 relative shadow-md`}>
-                        <Image
-                            source={{ uri: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=2000&auto=format&fit=crop' }}
-                            style={tw`w-full h-full`}
-                            resizeMode="cover"
+            {/* Content Switcher */}
+            {(searchQuery || selectedCategory) ? (
+                // VIEW MODE: Lazy Loading List
+                <View style={tw`flex-1 px-4 mt-2`}>
+                    <View style={tw`flex-row justify-between items-center mb-4`}>
+                        <Text style={tw`text-lg font-bold text-gray-900`}>
+                            {searchQuery ? `Kết quả tìm kiếm: "${searchQuery}"` : `Danh mục: ${selectedCategory}`}
+                        </Text>
+                    </View>
+
+                    {loadingProducts && page === 1 ? (
+                        <View style={tw`flex-1 justify-center items-center`}>
+                            <ActivityIndicator color="#F59E0B" size="large" />
+                        </View>
+                    ) : products.length === 0 ? (
+                        <View style={tw`flex-1 justify-center items-center`}>
+                            <Ionicons name="search-outline" size={48} color="#D1D5DB" />
+                            <Text style={tw`text-gray-400 mt-2`}>Không tìm thấy sản phẩm nào</Text>
+                        </View>
+                    ) : (
+                        <FlatList
+                            data={products}
+                            renderItem={renderProductItem}
+                            keyExtractor={(item) => item.id.toString()}
+                            numColumns={2}
+                            columnWrapperStyle={tw`justify-between`}
+                            showsVerticalScrollIndicator={false}
+                            onEndReached={handleLoadMore}
+                            onEndReachedThreshold={0.5}
+                            ListFooterComponent={renderFooter}
+                            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+                            contentContainerStyle={tw`pb-20 pt-2`}
                         />
-                        <View style={tw`absolute inset-0 bg-black/30`} />
-                        <View style={tw`absolute bottom-4 left-4 right-4`}>
-                            <Text style={tw`text-white text-xs font-bold uppercase tracking-wider mb-1 bg-orange-500 self-start px-2 py-0.5 rounded-md`}>Khuyến mãi</Text>
-                            <Text style={tw`text-white text-2xl font-bold mb-2`}>Mâm Cỗ Tết Việt</Text>
-                            <TouchableOpacity style={tw`bg-white self-start px-4 py-2 rounded-full`}>
-                                <Text style={tw`text-gray-900 font-bold text-xs`}>Mua ngay</Text>
-                            </TouchableOpacity>
+                    )}
+
+                    {/* Category List floating or integrated? 
+                        Ideally, for UX, if a category is selected, we might want to let user switch category easily.
+                        But keeping it simple as per requirement "bấm vào từng category".
+                        User can clear filter by pressing "close" on search or back. 
+                        Let's add a "Clear Filter" button if needed, but current UI has back flow logic.
+                      */}
+                </View>
+            ) : (
+                // VIEW MODE: Dashboard (ScrollView)
+                <ScrollView
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={tw`pb-24`}
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+                >
+                    {/* Hero Banner */}
+                    <View style={tw`px-4 mt-4`}>
+                        <View style={tw`rounded-2xl overflow-hidden h-48 relative shadow-md`}>
+                            <Image
+                                source={{ uri: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=2000&auto=format&fit=crop' }}
+                                style={tw`w-full h-full`}
+                                resizeMode="cover"
+                            />
+                            <View style={tw`absolute inset-0 bg-black/30`} />
+                            <View style={tw`absolute bottom-4 left-4 right-4`}>
+                                <Text style={tw`text-white text-xs font-bold uppercase tracking-wider mb-1 bg-orange-500 self-start px-2 py-0.5 rounded-md`}>Khuyến mãi</Text>
+                                <Text style={tw`text-white text-2xl font-bold mb-2`}>Mâm Cỗ Tết Việt</Text>
+                                <TouchableOpacity style={tw`bg-white self-start px-4 py-2 rounded-full`}>
+                                    <Text style={tw`text-gray-900 font-bold text-xs`}>Mua ngay</Text>
+                                </TouchableOpacity>
+                            </View>
                         </View>
                     </View>
-                </View>
 
+                    {/* Categories */}
+                    <CategoryList
+                        selectedCategory={selectedCategory}
+                        onSelectCategory={setSelectedCategory}
+                    />
 
-                {/* Categories */}
-                <CategoryList
-                    selectedCategory={selectedCategory}
-                    onSelectCategory={setSelectedCategory}
-                />
-
-                {/* Conditional Rendering: If Search or Filter, show Results. Else show structured Home sections */}
-                {(searchQuery || selectedCategory) ? (
-                    <View style={tw`mt-6 px-4`}>
-                        <View style={tw`flex-row justify-between items-center mb-4`}>
-                            <Text style={tw`text-lg font-bold text-gray-900`}>
-                                {searchQuery ? `Kết quả tìm kiếm: "${searchQuery}"` : `Danh mục: ${selectedCategory}`}
-                            </Text>
-                        </View>
-
-                        {loadingProducts ? (
-                            <View style={tw`h-40 justify-center items-center`}>
-                                <ActivityIndicator color="#F59E0B" />
+                    {/* Recently Viewed */}
+                    {recentlyViewed.length > 0 && (
+                        <View style={tw`mt-6`}>
+                            <View style={tw`flex-row justify-between items-center px-4 mb-3`}>
+                                <Text style={tw`text-lg font-bold text-gray-900`}>Đã xem gần đây</Text>
+                                <TouchableOpacity>
+                                    <Text style={tw`text-orange-600 font-bold text-sm`}>Xem tất cả</Text>
+                                </TouchableOpacity>
                             </View>
-                        ) : products.length === 0 ? (
-                            <View style={tw`h-40 justify-center items-center`}>
-                                <Ionicons name="search-outline" size={48} color="#D1D5DB" />
-                                <Text style={tw`text-gray-400 mt-2`}>Không tìm thấy sản phẩm nào</Text>
-                            </View>
-                        ) : (
-                            <View style={tw`flex-row flex-wrap justify-between`}>
-                                {products.map((product) => (
+                            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={tw`pl-4 pr-4 pb-2`}>
+                                {recentlyViewed.map(item => (
                                     <TouchableOpacity
-                                        key={product.id}
-                                        style={tw`w-[48%] bg-white rounded-xl mb-4 shadow-sm border border-gray-100 overflow-hidden`}
-                                        onPress={() => navigation.navigate('ProductDetail', { productId: product.id })}
+                                        key={item.id}
+                                        onPress={() => navigation.push('ProductDetail', { productId: item.id })}
+                                        style={tw`w-36 bg-white rounded-xl shadow-sm border border-gray-100 mr-4 overflow-hidden`}
                                     >
-                                        <View style={tw`h-36 relative`}>
-                                            <Image
-                                                source={{ uri: product.imageUrl || 'https://via.placeholder.com/150' }}
-                                                style={tw`w-full h-full`}
-                                                resizeMode="cover"
-                                            />
-                                            <View style={tw`absolute top-2 right-2 bg-white/90 px-1.5 py-0.5 rounded-md flex-row items-center`}>
-                                                <Ionicons name="star" size={10} color="#F59E0B" />
-                                                <Text style={tw`text-[10px] font-bold ml-1`}>{product.rating || '5.0'}</Text>
-                                            </View>
-                                        </View>
-                                        <View style={tw`p-3`}>
-                                            <Text style={tw`font-semibold text-gray-800 text-sm mb-1 h-10`} numberOfLines={2}>{product.name}</Text>
-                                            <View style={tw`flex-row justify-between items-center mt-1`}>
-                                                <Text style={tw`font-bold text-orange-600 text-xs`}>{formatCurrency(product.price)}</Text>
-                                                <TouchableOpacity style={tw`bg-orange-100 p-1.5 rounded-full`}>
-                                                    <Ionicons name="add" size={16} color="#D97706" />
-                                                </TouchableOpacity>
-                                            </View>
+                                        <Image
+                                            source={{ uri: item.imageUrl || item.image_url || 'https://via.placeholder.com/150' }}
+                                            style={tw`w-full h-32`}
+                                            resizeMode="cover"
+                                        />
+                                        <View style={tw`p-2`}>
+                                            <Text style={tw`font-semibold text-gray-800 text-sm mb-1`} numberOfLines={1}>{item.name}</Text>
+                                            <Text style={tw`font-bold text-orange-600 text-xs`}>{formatCurrency(item.price)}</Text>
                                         </View>
                                     </TouchableOpacity>
                                 ))}
-                            </View>
-                        )}
-                    </View>
-                ) : (
-                    <>
-                        <BestSellerList />
-                        <DiscountProductList />
-                    </>
-                )}
+                                <View style={tw`w-4`} />
+                            </ScrollView>
+                        </View>
+                    )}
 
-            </ScrollView>
+                    <BestSellerList />
+                    <DiscountProductList />
 
-            {/* Floating Logout for debugging/demo */}
+                </ScrollView>
+            )}
+
+            {/* Floating Logout */}
             <TouchableOpacity
                 onPress={() => dispatch(logoutUser()) && navigation.replace('Login')}
                 style={tw`absolute bottom-6 right-6 bg-gray-900/80 p-3 rounded-full shadow-lg`}

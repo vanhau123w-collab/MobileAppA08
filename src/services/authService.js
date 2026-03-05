@@ -2,7 +2,7 @@ import apiClient from './apiClient';
 
 export const login = async (username, password) => {
     try {
-        const response = await apiClient.post('api/auth/login', { username, password });
+        const response = await apiClient.post('api/auth/login', { emailOrUsername: username, password });
         console.log('Login API Response:', response.data); // DEBUG LOG
         return response.data;
     } catch (error) {
@@ -66,7 +66,7 @@ export const sendPasswordResetOtp = async (email) => {
 
 export const resetPasswordWithOtp = async (email, otp, newPassword) => {
     try {
-        const response = await apiClient.post('api/auth/reset-password-otp', { email, otp, newPassword });
+        const response = await apiClient.post('api/auth/reset-password-otp', { email, otpCode: otp, newPassword });
         return response.data;
     } catch (error) {
         throw error.response ? error.response.data : error;

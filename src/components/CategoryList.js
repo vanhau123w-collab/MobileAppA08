@@ -10,12 +10,15 @@ const CategoryList = ({ selectedCategory, onSelectCategory }) => {
     useEffect(() => {
         const fetchCategories = async () => {
             try {
-                const cats = await getProductCategories();
+                const response = await getProductCategories();
+                // API trả về { success, data: [...] } hoặc mảng trực tiếp
+                const rawCats = Array.isArray(response) ? response
+                    : Array.isArray(response?.data) ? response.data
+                        : [];
                 // Map to objects if they are strings
-                const formattedCats = cats.map((name, index) => ({
+                const formattedCats = rawCats.map((item, index) => ({
                     id: index,
-                    name: name,
-                    // Placeholder icon for now
+                    name: typeof item === 'string' ? item : item.name,
                     icon: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&h=200&fit=crop'
                 }));
                 setCategories(formattedCats);

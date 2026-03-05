@@ -11,6 +11,7 @@ const ChangeEmailScreen = ({ navigation }) => {
 
     const [step, setStep] = useState(1); // 1: Input Email, 2: Verify OTP
     const [newEmail, setNewEmail] = useState('');
+    const [sentToEmail, setSentToEmail] = useState(''); // Email cũ mà OTP được gửi tới
     const [otpCode, setOtpCode] = useState('');
     const [otpToken, setOtpToken] = useState(''); // Store OTP token
 
@@ -30,17 +31,21 @@ const ChangeEmailScreen = ({ navigation }) => {
         dispatch(sendEmailOtp(newEmail.trim()))
             .unwrap()
             .then((response) => {
-                // Capture otpToken from response
-                const token = response?.data?.data?.otpToken || response?.data?.otpToken || response?.otpToken;
-                console.log('Email OTP Token received:', token);
+                // Capture otpToken và email cũ từ response (backend gửi OTP đến email CŨ)
+                const token = response?.data?.otpToken || response?.otpToken;
+                const oldEmail = response?.data?.email || '';
+                console.log('Email OTP Token received:', token, '| Sent to:', oldEmail);
                 setOtpToken(token);
+                setSentToEmail(oldEmail);
 
-                const msg = 'Mã OTP đã được gửi đến email mới của bạn';
-                if (Platform.OS === 'web') alert(msg);
-                else Alert.alert('Thành công', msg);
+                const msg = `Mã OTP đã được gửi đến email cũ: ${oldEmail || 'email của bạn'}`;
+                Alert.alert('Thành công', msg);
                 setStep(2);
             })
-            .catch(() => { });
+            .catch((err) => {
+                const msg = err?.message || err || 'Không thể gửi OTP. Vui lòng thử lại.';
+                Alert.alert('Lỗi', String(msg));
+            });
     };
 
     const handleVerify = () => {
@@ -52,17 +57,16 @@ const ChangeEmailScreen = ({ navigation }) => {
         dispatch(verifyEmailChange({ newEmail: newEmail.trim(), otpCode: otpCode.trim(), otpToken }))
             .unwrap()
             .then(() => {
-                const msg = 'Cập nhật email thành công. Vui lòng đăng nhập lại.';
-                if (Platform.OS === 'web') {
-                    alert(msg);
-                    navigation.popToTop();
-                } else {
-                    Alert.alert('Thành công', msg, [
-                        { text: 'OK', onPress: () => navigation.popToTop() }
-                    ]);
-                }
+                Alert.alert(
+                    'Thành công',
+                    'Cập nhật email thành công. Vui lòng đăng nhập lại.',
+                    [{ text: 'OK', onPress: () => navigation.popToTop() }]
+                );
             })
-            .catch(() => { });
+            .catch((err) => {
+                const msg = err?.message || err || 'Xác thực OTP thất bại. Vui lòng thử lại.';
+                Alert.alert('Lỗi', String(msg));
+            });
     };
 
     return (
@@ -109,7 +113,8 @@ const ChangeEmailScreen = ({ navigation }) => {
                 ) : (
                     <View>
                         <Text style={tw`text-gray-600 mb-6`}>
-                            Nhập mã OTP đã được gửi đến <Text style={tw`font-bold`}>{newEmail}</Text>
+                            Nhập mã OTP đã được gửi đến email cũ:{' '}
+                            <Text style={tw`font-bold`}>{sentToEmail || 'email của bạn'}</Text>
                         </Text>
 
                         <View style={tw`mb-6`}>

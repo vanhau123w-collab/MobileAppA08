@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Alert, Image, Platform } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
+import { Ionicons } from '@expo/vector-icons';
 import tw from 'twrnc';
 import { loadUser, logoutUser, clearError } from '../store/slices/authSlice';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -66,7 +67,16 @@ const ProfileScreen = ({ navigation }) => {
     return (
         <SafeAreaView style={tw`flex-1 bg-gray-50`}>
             <ScrollView contentContainerStyle={tw`p-6`}>
-                <Text style={tw`text-3xl font-bold text-gray-800 mb-8`}>Hồ Sơ</Text>
+                {/* Header */}
+                <View style={tw`flex-row items-center mb-8`}>
+                    <TouchableOpacity
+                        onPress={() => navigation.navigate('Home')}
+                        style={tw`mr-3 p-2 bg-gray-100 rounded-full`}
+                    >
+                        <Ionicons name="home-outline" size={20} color="#374151" />
+                    </TouchableOpacity>
+                    <Text style={tw`text-3xl font-bold text-gray-800`}>Hồ Sơ</Text>
+                </View>
 
                 <View style={tw`bg-white p-6 rounded-2xl shadow-sm mb-6`}>
                     <View style={tw`items-center mb-6`}>
@@ -112,14 +122,42 @@ const ProfileScreen = ({ navigation }) => {
                         <Text style={tw`text-gray-400`}>→</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                        style={tw`p-4 flex-row justify-between items-center`}
+                        style={tw`p-4 border-b border-gray-100 flex-row justify-between items-center`}
+                        onPress={() => navigation.navigate('OrderHistory')}
+                    >
+                        <Text style={tw`text-gray-700 font-medium`}>Lịch sử đơn hàng</Text>
+                        <Text style={tw`text-gray-400`}>→</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={tw`p-4 border-b border-gray-100 flex-row justify-between items-center`}
+                        onPress={() => navigation.navigate('Favorites')}
+                    >
+                        <Text style={tw`text-gray-700 font-medium`}>Sản phẩm yêu thích</Text>
+                        <Text style={tw`text-gray-400`}>→</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={tw`p-4 border-b border-gray-100 flex-row justify-between items-center`}
+                        onPress={() => navigation.navigate('LoyaltyPoints')}
+                    >
+                        <Text style={tw`text-gray-700 font-medium`}>Điểm tích lũy</Text>
+                        <Text style={tw`text-gray-400`}>→</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={tw`p-4 border-b border-gray-100 flex-row justify-between items-center`}
+                        onPress={() => navigation.navigate('Vouchers')}
+                    >
+                        <Text style={tw`text-gray-700 font-medium`}>Kho voucher của tôi</Text>
+                        <Text style={tw`text-gray-400`}>→</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={tw`p-4 border-b border-gray-100 flex-row justify-between items-center`}
                         onPress={() => navigation.navigate('ChangePassword')}
                     >
                         <Text style={tw`text-gray-700 font-medium`}>Đổi mật khẩu</Text>
                         <Text style={tw`text-gray-400`}>→</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                        style={tw`p-4 flex-row justify-between items-center border-t border-gray-100`}
+                        style={tw`p-4 flex-row justify-between items-center`}
                         onPress={() => navigation.navigate('ChangeEmail')}
                     >
                         <Text style={tw`text-gray-700 font-medium`}>Đổi Email</Text>
