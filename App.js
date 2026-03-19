@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PaperProvider } from 'react-native-paper';
 import AppNavigator from './src/navigation/AppNavigator';
 import { theme } from './src/styles/theme';
+import Toast from 'react-native-toast-message';
 
 export default function App() {
   return (
@@ -14,6 +15,7 @@ export default function App() {
         <PaperProvider>
           <StatusBar style="light" />
           <AppNavigator />
+          <Toast />
         </PaperProvider>
       </SafeAreaProvider>
     </Provider>

@@ -2,8 +2,8 @@ import axios from 'axios';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Use localhost for Web/iOS, 10.0.2.2 for Android Emulator
-export const BASE_URL = Platform.OS === 'android' ? 'http://10.0.2.2:3001/' : 'http://localhost:3001/';
+// Use localhost for Web/iOS, the computer's LAN IP for Android physical device testing
+export const BASE_URL = Platform.OS === 'android' ? 'http://192.168.1.35:3001/' : 'http://localhost:3001/';
 
 const apiClient = axios.create({
     baseURL: BASE_URL,

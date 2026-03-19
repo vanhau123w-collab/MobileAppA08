@@ -63,3 +63,15 @@ export const updateOrderStatus = async (id, status) => {
         throw error.response ? error.response.data : error;
     }
 };
+
+// GET /api/orders/spending-stats - thống kê dòng tiền
+export const getSpendingStats = async () => {
+    try {
+        const response = await apiClient.get('api/orders/spending-stats');
+        return response.data;
+    } catch (error) {
+        console.error('Get spending stats error:', error.response?.data || error.message);
+        throw error.response ? error.response.data : error;
+    }
+};
+

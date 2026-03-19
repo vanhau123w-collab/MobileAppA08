@@ -274,7 +274,7 @@ const OrderDetailScreen = ({ route, navigation }) => {
 
                     <View style={tw`flex-row justify-between mb-2 pt-2 border-t border-gray-100`}>
                         <Text style={tw`text-gray-500`}>Phương thức thanh toán</Text>
-                        <Text style={tw`font-medium max-w-[50%] text-right`}>{order.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng' : order.paymentMethod}</Text>
+                        <Text style={[tw`font-medium text-right`, { maxWidth: '50%' }]}>{order.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng' : order.paymentMethod}</Text>
                     </View>
 
                     <View style={tw`flex-row justify-between mt-2 pt-2 border-t border-gray-100`}>

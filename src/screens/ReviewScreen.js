@@ -50,9 +50,9 @@ const ReviewScreen = ({ route, navigation }) => {
             <View style={tw`p-6 h-full items-center`}>
                 <Text style={tw`text-xl font-bold text-center mb-2`}>{productName || 'Sản phẩm'}</Text>
 
-                <View style={tw`flex-row justify-center space-x-2 my-6`}>
+                <View style={tw`flex-row justify-center my-6`}>
                     {[1, 2, 3, 4, 5].map((star) => (
-                        <TouchableOpacity key={star} onPress={() => setRating(star)}>
+                        <TouchableOpacity key={star} onPress={() => setRating(star)} style={tw`mx-1`}>
                             <Ionicons
                                 name={star <= rating ? "star" : "star-outline"}
                                 size={40}
@@ -63,7 +63,7 @@ const ReviewScreen = ({ route, navigation }) => {
                 </View>
 
                 <TextInput
-                    style={tw`w-full bg-gray-50 border border-gray-200 rounded-xl p-4 min-h-[120px] text-gray-800 mb-6`}
+                    style={[tw`w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-gray-800 mb-6`, { minHeight: 120 }]}
                     placeholder="Hãy chia sẻ cảm nhận của bạn về sản phẩm này nhé..."
                     placeholderTextColor="#9CA3AF"
                     multiline

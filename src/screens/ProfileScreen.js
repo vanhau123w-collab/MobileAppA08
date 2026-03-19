@@ -151,6 +151,20 @@ const ProfileScreen = ({ navigation }) => {
                     </TouchableOpacity>
                     <TouchableOpacity
                         style={tw`p-4 border-b border-gray-100 flex-row justify-between items-center`}
+                        onPress={() => navigation.navigate('Notifications')}
+                    >
+                        <Text style={tw`text-gray-700 font-medium`}>Thông báo của tôi</Text>
+                        <Text style={tw`text-gray-400`}>→</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={tw`p-4 border-b border-gray-100 flex-row justify-between items-center`}
+                        onPress={() => navigation.navigate('CashFlow')}
+                    >
+                        <Text style={tw`text-gray-700 font-medium`}>Thống kê dòng tiền</Text>
+                        <Text style={tw`text-gray-400`}>→</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={tw`p-4 border-b border-gray-100 flex-row justify-between items-center`}
                         onPress={() => navigation.navigate('ChangePassword')}
                     >
                         <Text style={tw`text-gray-700 font-medium`}>Đổi mật khẩu</Text>

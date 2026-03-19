@@ -208,13 +208,13 @@ const CheckoutScreen = ({ navigation }) => {
                         placeholder="VD: 123 Đường Lê Lợi"
                     />
 
-                    <View style={tw`flex-row gap-3 mb-3`}>
+                    <View style={tw`flex-row mb-3`}>
                         <TextInput
                             label="Phường/Xã *"
                             value={ward}
                             onChangeText={setWard}
                             mode="outlined"
-                            style={[tw`bg-white`, { flex: 1 }]}
+                            style={[tw`bg-white mr-3`, { flex: 1 }]}
                             outlineColor="#E5E7EB"
                             activeOutlineColor="#F97316"
                         />

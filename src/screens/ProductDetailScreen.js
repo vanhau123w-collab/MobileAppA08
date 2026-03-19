@@ -131,7 +131,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
         <View style={tw`flex-1 bg-white`}>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={tw`pb-32`}>
                 {/* Product Image */}
-                <View style={tw`relative w-full h-[${height * 0.45}px]`}>
+                <View style={[tw`relative w-full`, { height: height * 0.45 }]}>
                     <Image
                         source={{ uri: product.imageUrl || 'https://via.placeholder.com/400' }}
                         style={tw`w-full h-full`}
@@ -142,17 +142,17 @@ const ProductDetailScreen = ({ route, navigation }) => {
                     <View style={tw`absolute top-0 left-0 right-0 flex-row justify-between items-center px-4 pt-12`}>
                         <TouchableOpacity
                             onPress={() => navigation.goBack()}
-                            style={tw`w-10 h-10 bg-white/50 backdrop-blur-md rounded-full justify-center items-center`}
+                            style={[tw`w-10 h-10 rounded-full justify-center items-center`, { backgroundColor: 'rgba(255,255,255,0.5)' }]}
                         >
                             <Ionicons name="arrow-back" size={24} color="#000" />
                         </TouchableOpacity>
                         <TouchableOpacity
                             onPress={() => navigation.navigate('Cart')}
-                            style={tw`w-10 h-10 bg-white/50 backdrop-blur-md rounded-full justify-center items-center relative`}
+                            style={[tw`w-10 h-10 rounded-full justify-center items-center relative`, { backgroundColor: 'rgba(255,255,255,0.5)' }]}
                         >
                             <Ionicons name="cart-outline" size={24} color="#000" />
                             {totalQuantity > 0 && (
-                                <Badge size={16} style={tw`absolute -top-1 -right-1 bg-red-500 text-white font-bold`}>{totalQuantity}</Badge>
+                                <Badge size={16} style={tw`absolute -top-1 -right-1 bg-red-500`}>{totalQuantity}</Badge>
                             )}
                         </TouchableOpacity>
                     </View>

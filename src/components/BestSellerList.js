@@ -57,7 +57,7 @@ const BestSellerList = () => {
                 <View style={tw`absolute top-2 left-2 bg-red-500 px-2 py-0.5 rounded-md`}>
                     <Text style={tw`text-[10px] text-white font-bold`}>HOT</Text>
                 </View>
-                <View style={tw`absolute top-2 right-2 bg-white/90 px-1.5 py-0.5 rounded-md flex-row items-center`}>
+                <View style={[tw`absolute top-2 right-2 px-1.5 py-0.5 rounded-md flex-row items-center`, { backgroundColor: 'rgba(255,255,255,0.9)' }]}>
                     <Ionicons name="star" size={10} color="#F59E0B" />
                     <Text style={tw`text-[10px] font-bold ml-1`}>{item.rating || '5.0'}</Text>
                 </View>

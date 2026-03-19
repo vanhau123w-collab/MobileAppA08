@@ -1,9 +1,11 @@
 import React, { useEffect } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { NavigationContainer } from '@react-navigation/native';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { loadCartFromStorage } from '../store/slices/cartSlice';
+import { connectSocket, disconnectSocket } from '../services/socketService';
 
+import SplashScreen from '../screens/SplashScreen';
 import LoginScreen from '../screens/LoginScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import OtpVerifyScreen from '../screens/OtpVerifyScreen';
@@ -26,24 +28,36 @@ import ReviewScreen from '../screens/ReviewScreen';
 import FavoriteScreen from '../screens/FavoriteScreen';
 import LoyaltyPointsScreen from '../screens/LoyaltyPointsScreen';
 import VoucherScreen from '../screens/VoucherScreen';
+import CashFlowScreen from '../screens/CashFlowScreen';
+import NotificationScreen from '../screens/NotificationScreen';
 
 const Stack = createNativeStackNavigator();
 
 const AppNavigator = () => {
     const dispatch = useDispatch();
+    const { user } = useSelector((state) => state.auth);
 
     useEffect(() => {
         dispatch(loadCartFromStorage());
     }, [dispatch]);
 
+    useEffect(() => {
+        if (user) {
+            connectSocket();
+        } else {
+            disconnectSocket();
+        }
+    }, [user]);
+
     return (
         <NavigationContainer>
             <Stack.Navigator
-                initialRouteName="Login"
+                initialRouteName="Splash"
                 screenOptions={{
                     headerShown: false
                 }}
             >
+                <Stack.Screen name="Splash" component={SplashScreen} />
                 <Stack.Screen name="Login" component={LoginScreen} />
                 <Stack.Screen name="Register" component={RegisterScreen} />
                 <Stack.Screen name="OtpVerify" component={OtpVerifyScreen} />
@@ -63,6 +77,8 @@ const AppNavigator = () => {
                 <Stack.Screen name="Favorites" component={FavoriteScreen} />
                 <Stack.Screen name="LoyaltyPoints" component={LoyaltyPointsScreen} />
                 <Stack.Screen name="Vouchers" component={VoucherScreen} />
+                <Stack.Screen name="CashFlow" component={CashFlowScreen} />
+                <Stack.Screen name="Notifications" component={NotificationScreen} />
             </Stack.Navigator>
         </NavigationContainer>
     );

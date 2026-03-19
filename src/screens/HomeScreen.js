@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { View, ScrollView, TouchableOpacity, Image, Dimensions, FlatList, TextInput, RefreshControl } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Image, Dimensions, FlatList, TextInput, RefreshControl, StyleSheet } from 'react-native';
 import { Text, Avatar, ActivityIndicator, Badge, IconButton } from 'react-native-paper';
 import { useDispatch, useSelector } from 'react-redux';
 import { loadUser, logoutUser } from '../store/slices/authSlice';
@@ -170,13 +170,13 @@ const HomeScreen = ({ navigation }) => {
                     style={tw`w-full h-full`}
                     resizeMode="cover"
                 />
-                <View style={tw`absolute top-2 right-2 bg-white/90 px-1.5 py-0.5 rounded-md flex-row items-center`}>
+                <View style={[tw`absolute top-2 right-2 px-1.5 py-0.5 rounded-md flex-row items-center`, { backgroundColor: 'rgba(255,255,255,0.9)' }]}>
                     <Ionicons name="star" size={10} color="#F59E0B" />
                     <Text style={tw`text-[10px] font-bold ml-1`}>{item.rating || '5.0'}</Text>
                 </View>
             </View>
             <View style={tw`p-3`}>
-                <Text style={tw`font-semibold text-gray-800 text-sm mb-1 h-10`} numberOfLines={2}>{item.name}</Text>
+                <Text style={tw`font-semibold text-gray-800 text-sm mb-1`} numberOfLines={2}>{item.name}</Text>
                 <View style={tw`flex-row justify-between items-center mt-1`}>
                     <Text style={tw`font-bold text-orange-600 text-xs`}>{formatCurrency(item.price)}</Text>
                     <TouchableOpacity style={tw`bg-orange-100 p-1.5 rounded-full`}>
@@ -214,8 +214,8 @@ const HomeScreen = ({ navigation }) => {
                     <Text style={tw`text-gray-500 text-xs`}>Xin chào,</Text>
                     <Text style={tw`text-gray-900 font-bold text-lg`}>{user.fullName || user.username}</Text>
                 </TouchableOpacity>
-                <View style={tw`flex-row gap-3`}>
-                    <TouchableOpacity style={tw`relative bg-gray-100 p-2 rounded-full`}>
+                <View style={tw`flex-row`}>
+                    <TouchableOpacity style={tw`relative bg-gray-100 p-2 rounded-full mr-3`}>
                         <Ionicons name="notifications-outline" size={22} color="#374151" />
                         <View style={tw`absolute top-0 right-0 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white`} />
                     </TouchableOpacity>
@@ -225,7 +225,7 @@ const HomeScreen = ({ navigation }) => {
                     >
                         <Ionicons name="cart-outline" size={22} color="#374151" />
                         {cartCount > 0 && (
-                            <Badge size={16} style={tw`absolute -top-1 -right-1 bg-red-500 text-white font-bold`}>
+                            <Badge size={16} style={tw`absolute -top-1 -right-1 bg-red-500 font-bold`}>
                                 {cartCount}
                             </Badge>
                         )}
@@ -310,7 +310,7 @@ const HomeScreen = ({ navigation }) => {
                                 style={tw`w-full h-full`}
                                 resizeMode="cover"
                             />
-                            <View style={tw`absolute inset-0 bg-black/30`} />
+                            <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.3)' }} />
                             <View style={tw`absolute bottom-4 left-4 right-4`}>
                                 <Text style={tw`text-white text-xs font-bold uppercase tracking-wider mb-1 bg-orange-500 self-start px-2 py-0.5 rounded-md`}>Khuyến mãi</Text>
                                 <Text style={tw`text-white text-2xl font-bold mb-2`}>Mâm Cỗ Tết Việt</Text>

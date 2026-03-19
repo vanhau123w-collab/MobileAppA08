@@ -65,7 +65,7 @@ const CartScreen = ({ navigation }) => {
                         >
                             <Text style={tw`font-bold text-gray-600`}>-</Text>
                         </TouchableOpacity>
-                        <Text style={tw`mx-3 font-semibold text-gray-800 min-w-[20px] text-center`}>{item.quantity}</Text>
+                        <Text style={[tw`mx-3 font-semibold text-gray-800 text-center`, { minWidth: 20 }]}>{item.quantity}</Text>
                         <TouchableOpacity
                             onPress={() => handleUpdateQuantity(item.id, item.quantity + 1)}
                             style={tw`p-1 px-3 border-l border-gray-300`}
